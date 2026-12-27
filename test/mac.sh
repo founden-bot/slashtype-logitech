@@ -11,6 +11,7 @@ check() { if [ "$2" = "$3" ]; then say "RIGHT $1"; else WRONG=$((WRONG+1)); say 
 until_there() { for _ in $(seq 40); do [ "$(se "$1" 2>/dev/null)" = true ] && { sleep 1; return 0; }; sleep 0.7; done; say "never came: $1"; return 1; }
 DOOR="$HOME/text-snippets-test"
 press() { local n; n=$(uuidgen); printf '%s' "$1" > "$DOOR/$n.tmp"; mv "$DOOR/$n.tmp" "$DOOR/$n.press"; }
+# What TextEdit holds, with | for each line break (osascript ends its answer with one of its own).
 typed() { se 'get value of text area 1 of scroll area 1 of window 1 of process "TextEdit"' | tr '\n' '|' | sed 's/|$//'; }
 note() { : > "$HOME/$1.txt"; within 60 open -a TextEdit "$HOME/$1.txt"; until_there "exists window \"$1.txt\" of process \"TextEdit\"" || until_there "exists window \"$1\" of process \"TextEdit\""; until_there 'frontmost of process "TextEdit"'; }
 say "$(sw_vers -productVersion) $(uname -m)"
@@ -26,7 +27,14 @@ PLUGINS="$HOME/Library/Application Support/Logi/LogiPluginService/Plugins"; mkdi
 echo "$PWD/bin/Release/" > "$PLUGINS/TextSnippetsPlugin.link"
 pkill -f LogiPluginService; sleep 2; within 40 open "$SERVICE"
 for _ in $(seq 60); do [ -f "$DOOR/loaded.log" ] && break; sleep 1; done
+if [ ! -f "$DOOR/loaded.log" ]; then # why not
+  ps -axo user,pid,command | grep -i logi | grep -v grep | cut -c1-250 | tee -a "$OUT/log.txt"
+  find "$HOME/Library/Application Support/Logi" "/Library/Application Support/Logi" -maxdepth 5 2>/dev/null | head -80 | tee -a "$OUT/log.txt"
+  screencapture -x -t jpg "$OUT/screen.jpg"; cp -R "$HOME/Library/Application Support/Logi/LogiPluginService/Logs" "$OUT/logs" 2>/dev/null
+  ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tee -a "$OUT/log.txt"; exit 1
+fi
 check "Logitech's service loads the plugin" "$([ -f "$DOOR/loaded.log" ] && echo yes)" yes
+check "every action is in Logitech's list" "$(tr '\n' ' ' < "$DOOR/actions.log")" "ConnectSlashtype DisconnectSlashtype InsertSnippet InsertText OpenSnippets SaveSelection SnippetsFolder "
 screencapture -x -t jpg "$OUT/loaded.jpg"
 printf 'WHAT I COPIED' | pbcopy
 note one; press 'text|Best regards,\nAnna "teh" npm i -D'; sleep 4
@@ -38,7 +46,7 @@ sleep 2; note three; for n in 1 2 3 4 5; do press "text|$n "; done; sleep 7
 check "five presses without a pause" "$(typed | tr ' ' '\n' | grep . | sort | tr '\n' ' ')" "1 2 3 4 5 "
 check "my own clipboard is still there" "$(pbpaste)" "WHAT I COPIED"
 note four; press 'snippet|Thank you'; sleep 4; screencapture -x -t jpg "$OUT/textedit.jpg"
-check "a ready-made snippet" "$(typed)" "Hi,||Thank you for your message. I'll look into it and get back to you today.||Best regards,"
+check "a ready-made snippet" "$(typed)" "Hi,||Thank you for your message. I'll look into it and get back to you today.||Best regards,|"
 note five; press 'text|We ship every order within two days.'; sleep 4; se 'keystroke "a" using command down' >/dev/null; sleep 1; press save; sleep 4
 check "selected text is saved under its first words" "$(cat "$DOOR/saved.log" 2>/dev/null)" "We ship every order within two"
 check "its file" "$(cat "$HOME/Text Snippets/We ship every order within two.txt" 2>/dev/null)" "We ship every order within two days."

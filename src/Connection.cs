@@ -18,14 +18,14 @@ namespace Loupedeck.TextSnippetsPlugin
     /// brings back a key of this plugin's own, which can read the library and add to it, never change or delete. The
     /// person can turn that key off on their Slashtype account, and Disconnect Slashtype forgets it here.
     /// </summary>
-    internal sealed class Connection : IDisposable
+    internal sealed class Connection
     {
         private const String Site = "https://slashtype.co", KeySetting = "SlashtypeKey";
         private static readonly TimeSpan BetweenReads = TimeSpan.FromMinutes(1);
 
         private readonly TextSnippetsPlugin plugin;
         private readonly HttpClient http;
-        private readonly CancellationTokenSource closing = new CancellationTokenSource();
+        private CancellationTokenSource closing = new CancellationTokenSource();
         private CancellationTokenSource pairing;
         private DateTime lastRead = DateTime.MinValue;
 
@@ -50,6 +50,7 @@ namespace Loupedeck.TextSnippetsPlugin
 
         public void Start()
         {
+            if (this.closing.IsCancellationRequested) this.closing = new CancellationTokenSource(); // switched off and on again
             if (this.Connected) this.Refresh(true);
         }
 
@@ -182,10 +183,6 @@ namespace Loupedeck.TextSnippetsPlugin
             this.Changed?.Invoke();
         }
 
-        public void Dispose()
-        {
-            this.closing.Cancel();
-            this.http.Dispose();
-        }
+        public void Stop() => this.closing.Cancel();
     }
 }
