@@ -1,0 +1,38 @@
+name: test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet tool install --global LogiPluginTool
+      - run: dotnet build src -c Release
+      - run: logiplugintool pack ./bin/Release/ ./TextSnippets.lplug4 && logiplugintool verify ./TextSnippets.lplug4
+      - uses: actions/upload-artifact@v5
+        with: { name: TextSnippets, path: TextSnippets.lplug4 }
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet build src -c Release -p:TestDoor=true
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./test/windows.ps1
+      - if: runner.os == 'macOS'
+        run: bash test/mac.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: "tried-${{ matrix.os }}", path: out }

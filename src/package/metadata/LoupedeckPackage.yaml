@@ -1,0 +1,23 @@
+type: plugin4
+name: TextSnippets
+displayName: Text Snippets
+description: Press a key and your saved text goes in at the cursor, in any app, with today's date or your clipboard filled in.
+pluginFileName: TextSnippetsPlugin.dll
+version: 1.0.0
+author: Slashtype
+copyright: Copyright © 2026 O-mega Enterprise, Inc.
+
+pluginFolderWin: bin
+pluginFolderMac: bin
+
+supportedDevices:
+    - LoupedeckCtFamily
+
+pluginCapabilities:
+
+minimumLoupedeckVersion: 6.4
+
+license: MIT
+licenseUrl: https://github.com/founden-bot/slashtype-logitech/blob/main/LICENSE
+supportPageUrl: https://github.com/founden-bot/slashtype-logitech/issues
+homePageUrl: https://slashtype.co/logitech

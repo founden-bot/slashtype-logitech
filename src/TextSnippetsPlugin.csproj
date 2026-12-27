@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Loupedeck.TextSnippetsPlugin</RootNamespace>
+    <RunAnalyzers>false</RunAnalyzers>
+    <WarningLevel>4</WarningLevel>
+    <NoWarn>$(NoWarn);SA0001;CA1416</NoWarn>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BaseOutputPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\bin\'))</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\bin\</OutputPath>
+    <!-- The version people see is written once, in package/metadata/LoupedeckPackage.yaml. -->
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <!-- dotnet build -p:TestDoor=true makes the copy the tests drive (src/TestDoor.cs). Never packed for people. -->
+    <DefineConstants Condition="'$(TestDoor)' == 'true'">$(DefineConstants);TEST_DOOR</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LogiPluginApi" Version="6.*" ExcludeAssets="runtime;native" />
+  </ItemGroup>
+
+  <Target Name="CopyPackage" AfterTargets="PostBuildEvent">
+    <ItemGroup><PackageFiles Include="package\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(OutputPath)..\%(RecursiveDir)" />
+  </Target>
+
+</Project>
