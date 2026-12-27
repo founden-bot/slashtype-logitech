@@ -8,23 +8,37 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); }'
 function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); try { $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/out/$n.png") } catch { Say "no picture $n" } }
 $door = "$HOME/text-snippets-test"
-function Press($t) { $n = [guid]::NewGuid().ToString('N'); Set-Content -Encoding utf8NoBOM -NoNewline "$door/$n.tmp" $t; Rename-Item "$door/$n.tmp" "$n.press" }
+function Press($t) { $n = [guid]::NewGuid().ToString('N'); [IO.File]::WriteAllText("$door/$n.tmp", $t); [IO.File]::Move("$door/$n.tmp", "$door/$n.press") }
 $installer = "$env:RUNNER_TEMP/options.exe"
 Invoke-WebRequest 'https://download01.logi.com/web/ftp/pub/techsupport/optionsplus/logioptionsplus_installer.exe' -OutFile $installer
 $p = Start-Process $installer '/quiet /analytics No /flow No /sso No /update No /dfu No /backlight No' -PassThru
 $service = "$env:ProgramFiles\Logi\LogiPluginService\LogiPluginService.exe"
 for ($i = 0; $i -lt 100 -and !(Test-Path $service); $i++) { Start-Sleep 3 }
 $p.WaitForExit(200000) | Out-Null
-Say "Options+ installer ended: $($p.HasExited) $($p.ExitCode); service there: $(Test-Path $service) $((Get-Item $service -ErrorAction Ignore).VersionInfo.FileVersion)"
+# The installer ends before the service's files are all there, and it cannot start until they are: wait for the last of them.
+$there = Split-Path $service; $before = -1; $still = 0
+for ($i = 0; $i -lt 60 -and $still -lt 3; $i++) { Start-Sleep 3; $now = (Get-ChildItem $there -Recurse -File -ErrorAction Ignore).Count; if ($now -eq $before -and (Test-Path "$there/hostpolicy.dll")) { $still++ } else { $still = 0 }; $before = $now }
+Say "Options+ installer ended: $($p.HasExited) $($p.ExitCode); service there: $(Test-Path $service), $before files $((Get-Item $service -ErrorAction Ignore).VersionInfo.FileVersion)"
 $plugins = "$env:LOCALAPPDATA\Logi\LogiPluginService\Plugins"; New-Item -ItemType Directory -Force $plugins | Out-Null
 Set-Content "$plugins\TextSnippetsPlugin.link" "$PWD\bin\Release\"
-Get-Process LogiPluginService* -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 2
+Get-Process LogiPluginService* -ErrorAction Ignore | Stop-Process -Force; Start-Sleep 1
+Remove-Item Env:DOTNET_ROOT -ErrorAction Ignore
 Start-Process $service
 for ($i = 0; $i -lt 60 -and !(Test-Path "$door/loaded.log"); $i++) { Start-Sleep 1 }
+if (!(Test-Path "$door/loaded.log")) { # why not
+  Get-CimInstance Win32_Process -Filter "Name like 'Logi%'" | ForEach-Object { Say "$($_.Name) session $($_.SessionId) $((Invoke-CimMethod $_ GetOwner).User) $($_.CommandLine)" }
+  Say "me: $env:USERNAME session $((Get-Process -Id $PID).SessionId)"
+  Get-ChildItem "$env:LOCALAPPDATA\Logi", "$env:ProgramData\Logi", "$env:APPDATA\Logi" -Recurse -Depth 4 -ErrorAction Ignore | Select-Object -First 40 | ForEach-Object { Say $_.FullName }
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2 } -MaxEvents 8 -ErrorAction Ignore | ForEach-Object { Say ($_.Message -replace "\s+", ' ').Substring(0, [Math]::Min(500, $_.Message.Length)) }
+  Say "beside it: $((Get-ChildItem (Split-Path $service) | Select-Object -First 200 | ForEach-Object Name) -join ' ')"
+  Shot screen; Copy-Item "$env:LOCALAPPDATA\Logi\LogiPluginService\Logs" out/logs -Recurse -ErrorAction Ignore
+  exit 1
+}
 Check 'Logitech''s service loads the plugin' (Test-Path "$door/loaded.log") $true
+Check 'every action is in Logitech''s list' ((Get-Content "$door/actions.log") -join ' ') 'ConnectSlashtype DisconnectSlashtype InsertSnippet InsertText OpenSnippets SaveSelection SnippetsFolder'
 Get-Process | Where-Object { $_.Name -match 'logi' } | ForEach-Object { Say "running: $($_.Name)" }
 function Note($name) {
-  Get-Process notepad -ErrorAction Ignore | Stop-Process -Force; Set-Content -NoNewline "$HOME/$name.txt" ''
+  Get-Process notepad -ErrorAction Ignore | Stop-Process -Force; [IO.File]::WriteAllText("$HOME/$name.txt", '')
   $script:pad = Start-Process notepad "$HOME/$name.txt" -PassThru; $null = $script:pad.WaitForInputIdle(10000); Start-Sleep 2
   $h = (Get-Process -Id $script:pad.Id).MainWindowHandle; [W]::ShowWindow($h, 9) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 1
   if ([W]::GetForegroundWindow() -ne $h) { Say 'Notepad is not in front' }
@@ -46,5 +60,5 @@ Check 'selected text is saved under its first words' (Get-Content "$door/saved.l
 Check 'its file' (Get-Content "$HOME/Text Snippets/We ship every order within two.txt" -Raw) 'We ship every order within two days.'
 Check 'saving left my clipboard alone' (Get-Clipboard) 'WHAT I COPIED'
 Note six; Press 'snippet|We ship every order within two'; Start-Sleep 3; Check 'and it goes in' (Saved six) 'We ship every order within two days.'
-Start-Process "$env:LOCALAPPDATA" ; Copy-Item "$env:LOCALAPPDATA\Logi\LogiPluginService\Logs" out/logs -Recurse -ErrorAction Ignore
+Copy-Item "$env:LOCALAPPDATA\Logi\LogiPluginService\Logs" out/logs -Recurse -ErrorAction Ignore
 Say "end, $script:wrong wrong"; if ($script:wrong) { exit 1 }
