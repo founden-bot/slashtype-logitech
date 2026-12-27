@@ -2,6 +2,7 @@ name: test
 on:
   push:
     branches: [main, try-windows, try-mac]
+    paths-ignore: ['**.md', '.github/workflows/release.yml']
 permissions:
   contents: read
 jobs:

@@ -6,7 +6,7 @@
 Put your saved texts where the cursor is with one key press: replies, addresses, today's date. No account needed.
 
 **Description** (500 characters at most, no links):
-The texts you write again and again, on a key or in the Actions Ring. Press it and the text goes in where the cursor is, in any app: a reply, an address, a signature, today's date. One key opens all your snippets, another saves the text you selected as a new one. They are text files on your own computer, without a limit or an account. Needs Logi Options+ with Logi Plugin Service 6.4 or later, on macOS or Windows. Optional: put a Slashtype library, free or paid, on your keys.
+A text expander for your keys and the Actions Ring. Press one and a saved text goes in where the cursor is, in any app: a reply, an address, a signature, today's date. One key opens all your snippets, another saves the text you selected as a new one. They are text files on your own computer, without a limit or an account. Needs Logi Options+ with Logi Plugin Service 6.4 or later, on macOS or Windows. Optional: put a Slashtype library, free or paid, on your keys.
 
 **Licence:** MIT, with the terms in `TERMS.md`. **Privacy:** https://slashtype.co/legal/privacy
 **Support:** https://github.com/founden-bot/slashtype-logitech/issues

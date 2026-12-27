@@ -38,6 +38,6 @@ Logi Options+ with Logi Plugin Service 6.4 or later, on macOS or Windows, and a 
 
 Every push is tried on GitHub's Windows and Mac machines inside Logitech's own service, typing into Notepad and TextEdit (`test/`). No Logitech device is plugged in there, so those tests start each action through a door that only the test build has (`src/TestDoor.cs`).
 
-A new version: raise `version` in `src/package/metadata/LoupedeckPackage.yaml` and in the `User-Agent` of `src/Connection.cs`.
+A new version: raise `version` in `src/package/metadata/LoupedeckPackage.yaml` and in the `User-Agent` of `src/Connection.cs`. Once the site has the package, the `release` workflow puts that same file on a release here (it takes the version and the package's sha256).
 
 MIT licence. Using the plugin is covered by its [terms](TERMS.md).

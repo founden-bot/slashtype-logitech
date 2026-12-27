@@ -1,0 +1,22 @@
+# Puts the package slashtype.co gives people on a release here, the very same file: it is refused when its fingerprint differs.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "for example 1.0.0", required: true }
+      sha256: { description: "the package's fingerprint, from logitech-release.json", required: true }
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA256: ${{ inputs.sha256 }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: curl -fsSL -o TextSnippets.lplug4 "https://slashtype.co/download/logitech/TextSnippets-$VERSION.lplug4"
+      - run: echo "$SHA256  TextSnippets.lplug4" | sha256sum -c -
+      - run: |
+          gh release create "v$VERSION" TextSnippets.lplug4 --title "Text Snippets $VERSION" --notes "Double-click TextSnippets.lplug4 with Logi Options+ or Loupedeck installed, and it is added there. Windows and macOS. How it works: https://slashtype.co/logitech"
