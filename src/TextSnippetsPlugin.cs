@@ -13,17 +13,21 @@ namespace Loupedeck.TextSnippetsPlugin
         public override Boolean UsesApplicationApiOnly => true;
         public override Boolean HasNoApplication => true;
 
-        internal Library Library { get; private set; }
+        internal Library Library { get; } = new Library();
         internal Typer Typer { get; private set; }
-        internal Connection Connection { get; private set; }
+        internal Connection Connection { get; }
 
-        public TextSnippetsPlugin() => PluginLog.Init(this.Log);
+        // Logitech's service loads the actions before it calls Load(), and an action that fails there is left out of
+        // the list without a word: whatever an action asks for while it loads has to exist from here on.
+        public TextSnippetsPlugin()
+        {
+            PluginLog.Init(this.Log);
+            this.Connection = new Connection(this);
+        }
 
         public override void Load()
         {
-            this.Library = new Library();
             this.Typer = new Typer(this);
-            this.Connection = new Connection(this);
             this.Connection.Start();
 #if TEST_DOOR
             TestDoor.Open(this);
@@ -32,7 +36,7 @@ namespace Loupedeck.TextSnippetsPlugin
 
         public override void Unload()
         {
-            this.Connection?.Dispose();
+            this.Connection.Stop();
             this.Typer?.Dispose();
         }
 

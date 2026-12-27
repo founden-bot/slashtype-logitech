@@ -1,7 +1,7 @@
 name: test
 on:
   push:
-    branches: [main]
+    branches: [main, try-windows, try-mac]
 permissions:
   contents: read
 jobs:
@@ -16,11 +16,26 @@ jobs:
       - run: logiplugintool pack ./bin/Release/ ./TextSnippets.lplug4 && logiplugintool verify ./TextSnippets.lplug4
       - uses: actions/upload-artifact@v5
         with: { name: TextSnippets, path: TextSnippets.lplug4 }
-  try:
+  windows:
+    if: github.ref_name != 'try-mac'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet build src -c Release -p:TestDoor=true
+      - shell: pwsh
+        run: ./test/windows.ps1
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: tried-windows, path: out }
+  mac:
+    if: github.ref_name != 'try-windows'
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -28,11 +43,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: 10.0.x }
       - run: dotnet build src -c Release -p:TestDoor=true
-      - if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./test/windows.ps1
-      - if: runner.os == 'macOS'
-        run: bash test/mac.sh
+      - run: bash test/mac.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "tried-${{ matrix.os }}", path: out }

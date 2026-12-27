@@ -3,6 +3,7 @@ namespace Loupedeck.TextSnippetsPlugin
 {
     using System;
     using System.IO;
+    using System.Linq;
     using System.Threading;
 
     /// <summary>
@@ -11,9 +12,21 @@ namespace Loupedeck.TextSnippetsPlugin
     /// </summary>
     internal static class TestDoor
     {
+        /// <summary>Which of this plugin's actions Logitech's service took in: one that fails while it loads is left out without a word.</summary>
+        private static System.Collections.Generic.IEnumerable<String> Registered(TextSnippetsPlugin plugin)
+        {
+            var there = plugin.EnumerateActions().Select(a => a.Name)
+                .Concat(plugin.DynamicCommands.GetActions().Select(a => a.GetType().Name))
+                .Concat(plugin.ActionEditorCommands.GetActions().Select(a => a.GetType().Name)).ToList();
+            PluginLog.Info("actions: " + String.Join(" ", there));
+            return new[] { nameof(ConnectSlashtype), nameof(DisconnectSlashtype), nameof(InsertSnippet), nameof(InsertText), nameof(OpenSnippets), nameof(SaveSelection), nameof(SnippetsFolder) }
+                .Where(ours => there.Any(name => name.Contains(ours)));
+        }
+
         public static void Open(TextSnippetsPlugin plugin)
         {
             var folder = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "text-snippets-test")).FullName;
+            File.WriteAllLines(Path.Combine(folder, "actions.log"), Registered(plugin));
             File.WriteAllText(Path.Combine(folder, "loaded.log"), DateTime.UtcNow.ToString("O"));
             new Thread(() =>
             {
